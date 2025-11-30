@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manifold Lab: Complete Suite v2</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+
+    <style>
+        :root {
+            /* 3. Grayish Background */
+            --bg: #E2E8F0; 
+            --panel: #FFFFFF;
+            --border: #475569;
+            /* 2. Brighter Colors */
+            --red: #FF0000;
+            --blue: #0066FF;
+            --text: #0F172A;
+            --grid: rgba(51, 65, 85, 0.1);
+        }
+
+        body {
+            margin: 0; overflow: hidden;
+            background-color: var(--bg);
+            background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Poppins', sans-serif;
+            color: var(--text);
+        }
+
+        /* LAYOUT */
+        #app {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: 360px 1fr 280px; /* Widened left panel slightly for tools */
+            grid-template-rows: 60px 1fr 140px;
+            padding: 20px; gap: 20px; box-sizing: border-box;
+        }
+
+        /* PANELS */
+        .panel {
+            background: var(--panel); border: 2px solid var(--border); border-radius: 8px;
+            padding: 15px; pointer-events: auto; display: flex; flex-direction: column;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow-y: auto;
+        }
+        
+        .border-red { border-top: 4px solid var(--red); }
+        .border-blue { border-top: 4px solid var(--blue); }
+
+        h2 { font-size: 0.7rem; text-transform: uppercase; font-weight: 700; color: #64748B; margin: 12px 0 6px 0; letter-spacing: 1px; }
+        
+        /* INPUTS */
+        .math-input {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 600;
+            background: #F1F5F9; border: 2px solid #CBD5E1; border-radius: 4px;
+            padding: 8px; width: 100%; box-sizing: border-box; color: var(--text);
+            margin-bottom: 5px;
+        }
+        .math-input:focus { outline:none; border-color: var(--blue); background:#fff; }
+
+        /* 5. Math Chips */
+        .tools-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+        .chip {
+            background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px;
+            padding: 2px 6px; font-size: 0.65rem; font-family: 'JetBrains Mono'; font-weight: 600;
+            cursor: pointer; color: #475569; transition: 0.1s; user-select: none;
+        }
+        .chip:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+        /* SLIDERS & NUMBER INPUTS */
+        .param-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 600; }
+        .val-input {
+            width: 60px; font-family: 'JetBrains Mono'; font-size: 0.75rem;
+            border: 1px solid #CBD5E1; border-radius: 4px; padding: 2px 4px;
+            text-align: right; color: var(--blue); font-weight: 700;
+        }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 6px 0; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: #E2E8F0; border-radius: 3px; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px;
+            background: var(--blue); border: 2px solid #fff; border-radius: 50%;
+            margin-top: -5px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* MODE TOGGLE */
+        .toggle-container { display: flex; background: #E2E8F0; padding: 4px; border-radius: 6px; margin-bottom: 15px; }
+        .toggle-btn { flex: 1; border: none; background: transparent; padding: 8px; font-weight: 700; font-size: 0.75rem; cursor: pointer; color: #64748B; border-radius: 4px; transition:0.2s;}
+        .toggle-btn.active { background: #fff; color: var(--blue); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* VISUALS */
+        .proj-card { 
+            background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; 
+            padding: 5px; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px;
+        }
+        canvas.cvs { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid #CBD5E1; border-radius: 4px;}
+        .proj-label { font-size: 0.65rem; font-weight: 700; color: #64748B; margin-bottom: 2px; }
+
+        /* METRICS */
+        .metrics-box { background: #F1F5F9; padding: 10px; border-radius: 4px; border: 1px solid #E2E8F0; margin-top: auto; }
+        .m-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 4px; border-bottom: 1px dashed #CBD5E1; }
+        .m-val { font-family: 'JetBrains Mono'; font-weight: 700; color: var(--blue); }
+
+        /* HEADER */
+        #header { grid-column: 2; grid-row: 1; display: flex; justify-content: center; pointer-events: none; }
+        .pill { 
+            background: #fff; border: 2px solid var(--border); padding: 8px 30px; border-radius: 50px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 15px;
+        }
+        .badge { background: var(--blue); color: #fff; font-size: 0.6rem; padding: 2px 6px; border-radius: 4px; font-weight:700;}
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+        /* BOTTOM BAR */
+        #bottom-bar { grid-row: 3; grid-column: 2; flex-direction: row; gap: 20px; align-items: center; }
+        .slice-col { flex: 1; text-align: center; transition: opacity 0.3s; }
+        .slice-lbl { font-size: 0.7rem; font-weight: 700; color: #64748B; display: block; }
+        .slice-val { font-size: 0.7rem; color: var(--blue); font-weight: 700; font-family: 'JetBrains Mono'; }
+
+        /* PRESETS */
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .btn { 
+            background: #fff; border: 1px solid #CBD5E1; border-radius: 4px; padding: 6px; 
+            font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: 0.1s; 
+        }
+        .btn:hover { border-color: var(--blue); color: var(--blue); }
+
+        /* VIEWS */
+        #view-surf { display: block; }
+        #view-vol { display: none; }
+
+        #c { position: fixed; top: 0; left: 0; z-index: -1; }
+    </style>
+</head>
+<body>
+
+    <canvas id="c"></canvas>
+
+    <div id="app">
+        
+        <!-- Header -->
+        <div id="header">
+            <div class="pill">
+                <span style="font-weight:800; font-size:1rem; letter-spacing:-0.5px;">Manifold Lab</span>
+                <span class="badge" id="mode-badge">SURFACE</span>
+                <div style="height:20px; width:1px; background:#E2E8F0;"></div>
+                <div style="display:flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:600;">
+                    <div class="dot" style="background:var(--red)"></div> Target
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:600;">
+                    <div class="dot" style="background:var(--blue)"></div> Model
+                </div>
+            </div>
+        </div>
+
+        <!-- Left Controls -->
+        <div class="panel border-red" style="grid-row: 1/-1; grid-column: 1;">
+            
+            <div class="toggle-container">
+                <button class="toggle-btn" id="btn-vol" onclick="switchMode('VOL')">VOLUMETRIC (4D)</button>
+                <button class="toggle-btn active" id="btn-surf" onclick="switchMode('SURF')">SURFACE (3D)</button>
+            </div>
+
+            <h2>Equations</h2>
+            <!-- 5. Expression Builder -->
+            <div class="tools-grid" id="math-tools">
+                <div class="chip" onclick="ins('Math.sin(')">sin</div>
+                <div class="chip" onclick="ins('Math.cos(')">cos</div>
+                <div class="chip" onclick="ins('Math.tan(')">tan</div>
+                <div class="chip" onclick="ins('Math.sqrt(')">sqrt</div>
+                <div class="chip" onclick="ins('Math.abs(')">abs</div>
+                <div class="chip" onclick="ins('Math.max(')">max</div>
+                <div class="chip" onclick="ins('Math.pow(')">pow</div>
+                <div class="chip" onclick="ins('Math.PI')">PI</div>
+                <div class="chip" onclick="ins('(')">(</div>
+                <div class="chip" onclick="ins(')')">)</div>
+                <div class="chip" onclick="ins('*')">*</div>
+                <div class="chip" onclick="ins('/')">/</div>
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <input type="text" class="math-input" id="eq-ref" placeholder="Target Equation" onfocus="currInp=this">
+            </div>
+            <div>
+                <input type="text" class="math-input" id="eq-mod" placeholder="Model Equation" onfocus="currInp=this">
+            </div>
+
+            <h2>Presets (6)</h2>
+            <div class="btn-grid" id="preset-container"></div>
+
+            <h2>Parameters</h2>
+            <!-- 4. Number Inputs for Sliders -->
+            <div style="margin-bottom:8px;">
+                <div class="param-row">
+                    <label>Var A</label> 
+                    <input type="number" id="num-a" class="val-input" step="0.01" value="1.00">
+                </div>
+                <input type="range" id="inp-a" min="0.1" max="5.0" step="0.01" value="1.0">
+            </div>
+            <div style="margin-bottom:8px;">
+                <div class="param-row">
+                    <label>Var B</label> 
+                    <input type="number" id="num-b" class="val-input" step="0.01" value="1.00">
+                </div>
+                <input type="range" id="inp-b" min="0.1" max="5.0" step="0.01" value="1.0">
+            </div>
+            <div style="margin-bottom:8px;">
+                <div class="param-row">
+                    <label>Var C</label> 
+                    <input type="number" id="num-c" class="val-input" step="0.01" value="1.00">
+                </div>
+                <input type="range" id="inp-c" min="0.1" max="5.0" step="0.01" value="1.0">
+            </div>
+
+            <div class="metrics-box">
+                <div class="m-row"><span>MAE</span> <span class="m-val" id="m-mae">0.00</span></div>
+                <div class="m-row"><span>RMSE</span> <span class="m-val" id="m-rmse">0.00</span></div>
+                <div class="m-row"><span>R² Score</span> <span class="m-val" id="m-r2">0.00</span></div>
+                <div class="m-row"><span>Max Err</span> <span class="m-val" id="m-max">0.00</span></div>
+            </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <!-- 6. Expanded Ranges for Slicers (min/max -6 to 6) -->
+        <div class="panel border-blue" id="bottom-bar">
+            <div class="slice-col">
+                <span class="slice-lbl">X Slicer</span>
+                <input type="range" id="inp-sx" min="-6.0" max="6.0" step="0.1" value="0">
+                <span class="slice-val" id="lbl-sx">0.0</span>
+            </div>
+            <div class="slice-col">
+                <span class="slice-lbl">Y Slicer</span>
+                <input type="range" id="inp-sy" min="-6.0" max="6.0" step="0.1" value="0">
+                <span class="slice-val" id="lbl-sy">0.0</span>
+            </div>
+            <div class="slice-col" id="col-z">
+                <span class="slice-lbl">Z Slice (4D)</span>
+                <input type="range" id="inp-sz" min="-6.0" max="6.0" step="0.1" value="0">
+                <span class="slice-val" id="lbl-sz">0.0</span>
+            </div>
+            <div class="slice-col" id="col-iso">
+                <span class="slice-lbl">Iso-Level</span>
+                <input type="range" id="inp-iso" min="0.1" max="8.0" step="0.1" value="2.0">
+                <span class="slice-val" id="lbl-iso">2.0</span>
+            </div>
+        </div>
+
+        <!-- Right Visuals -->
+        <div class="panel border-blue" style="grid-row: 2/-1; grid-column: 3;">
+            <h2 style="text-align:center; margin-top:0;">Projections</h2>
+            
+            <!-- SURFACE MODE VIEW -->
+            <div id="view-surf">
+                <div class="proj-card">
+                    <span class="proj-label">Top View Contour</span>
+                    <canvas class="cvs" id="cvs-main" width="220" height="220"></canvas>
+                </div>
+            </div>
+
+            <!-- VOLUMETRIC MODE VIEW (3 SLICES) -->
+            <div id="view-vol">
+                <div class="proj-card">
+                    <span class="proj-label">XY Plane (Z Fixed)</span>
+                    <canvas class="cvs" id="cvs-xy" width="180" height="180"></canvas>
+                </div>
+                <div class="proj-card">
+                    <span class="proj-label">XZ Plane (Y Fixed)</span>
+                    <canvas class="cvs" id="cvs-xz" width="180" height="180"></canvas>
+                </div>
+                <div class="proj-card">
+                    <span class="proj-label">YZ Plane (X Fixed)</span>
+                    <canvas class="cvs" id="cvs-yz" width="180" height="180"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LOGIC -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.161.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+
+        // --- CONFIG ---
+        // 1. Expanded Plotting Area (Domain 3.0 -> 6.0)
+        const CONFIG = { res: 80, domain: 6.0, heatSize: 200 };
+        const state = {
+            mode: 'SURF', 
+            a: 1.0, b: 1.0, c: 1.0,
+            sx: 0.0, sy: 0.0, sz: 0.0, iso: 2.0,
+            eqRef: '', eqMod: ''
+        };
+
+        // --- SCENE ---
+        const canvas = document.querySelector('#c');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+        
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+        // Adjusted camera for larger domain
+        camera.position.set(15, 12, 15); 
+
+        const controls = new OrbitControls(camera, canvas);
+        controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+
+        // LIGHTS
+        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+        sun.position.set(10, 20, 10);
+        sun.castShadow = true;
+        sun.shadow.mapSize.width = 2048;
+        sun.shadow.mapSize.height = 2048;
+        scene.add(sun);
+
+        // --- GROUPS ---
+        const volGroup = new THREE.Group();
+        const surfGroup = new THREE.Group();
+        const helpersGroup = new THREE.Group();
+        scene.add(volGroup); scene.add(surfGroup); scene.add(helpersGroup);
+
+        // --- 1. VOLUMETRIC (4D) ---
+        // 2. Brighter Colors in Materials
+        const matVolRef = new THREE.MeshPhysicalMaterial({ color: 0xFF0000, transparent: true, opacity: 0.2, side: THREE.DoubleSide, roughness:0.1 });
+        const matVolMod = new THREE.MeshBasicMaterial({ color: 0x0066FF, wireframe: true, transparent: true, opacity: 0.5 });
+        
+        const mcRef = new MarchingCubes(CONFIG.res/2, matVolRef, true, true);
+        const mcMod = new MarchingCubes(CONFIG.res/2, matVolMod, true, true);
+        
+        mcRef.scale.set(CONFIG.domain, CONFIG.domain, CONFIG.domain);
+        mcMod.scale.set(CONFIG.domain, CONFIG.domain, CONFIG.domain);
+        volGroup.add(mcRef); volGroup.add(mcMod);
+
+        // Bounding Box
+        const boxGeo = new THREE.BoxGeometry(CONFIG.domain*2, CONFIG.domain*2, CONFIG.domain*2);
+        const boxHelp = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), new THREE.LineBasicMaterial({color:0x94a3b8, transparent:true, opacity:0.3}));
+        volGroup.add(boxHelp);
+
+        // --- 2. SURFACE (3D) ---
+        const geoSurf = new THREE.PlaneGeometry(CONFIG.domain*2, CONFIG.domain*2, CONFIG.res, CONFIG.res);
+        
+        // 2. Brighter Colors in Materials
+        const matSurfRef = new THREE.MeshPhysicalMaterial({ 
+            color: 0xFF0000, side: THREE.DoubleSide, transparent: true, opacity: 0.6, 
+            roughness: 0.2, metalness: 0.1, clearcoat: 0.5
+        });
+        const matSurfMod = new THREE.MeshPhongMaterial({ 
+            color: 0x0066FF, side: THREE.DoubleSide, transparent: true, opacity: 0.6, shininess: 80
+        });
+        const matWire = new THREE.MeshBasicMaterial({ color: 0xA5F3FC, wireframe: true, transparent: true, opacity: 0.4 });
+
+        const surfRef = new THREE.Mesh(geoSurf.clone(), matSurfRef);
+        const surfMod = new THREE.Mesh(geoSurf.clone(), matSurfMod);
+        const surfWire = new THREE.Mesh(geoSurf.clone(), matWire); 
+        
+        surfRef.rotation.x = -Math.PI/2;
+        surfMod.rotation.x = -Math.PI/2;
+        surfWire.rotation.x = -Math.PI/2;
+
+        surfRef.castShadow = true; surfRef.receiveShadow = true;
+        surfMod.receiveShadow = true;
+
+        surfGroup.add(surfRef); 
+        surfGroup.add(surfMod);
+        surfGroup.add(surfWire);
+
+        // --- 3. HELPERS ---
+        const grid = new THREE.GridHelper(CONFIG.domain*2, 20, 0x475569, 0xcbd5e1);
+        grid.position.y = -0.01;
+        helpersGroup.add(grid);
+
+        const tracer = new THREE.Mesh(new THREE.SphereGeometry(CONFIG.domain/20), new THREE.MeshBasicMaterial({color:0x0F172A}));
+        surfGroup.add(tracer);
+
+        // Slicer Planes
+        function createSlicePlane(col) {
+            const g = new THREE.PlaneGeometry(CONFIG.domain*2, CONFIG.domain*2);
+            const m = new THREE.MeshBasicMaterial({color:col, side:THREE.DoubleSide, transparent:true, opacity:0.15, depthWrite:false});
+            return new THREE.Mesh(g, m);
+        }
+        const sliceX = createSlicePlane(0x0066FF);
+        const sliceY = createSlicePlane(0xFF0000);
+        surfGroup.add(sliceX); surfGroup.add(sliceY);
+
+
+        // --- HEATMAP ENGINE ---
+        function drawToCanvas(canvasId, func, axis) {
+            const cvs = document.getElementById(canvasId);
+            if(!cvs) return;
+            const ctx = cvs.getContext('2d');
+            const w = cvs.width; 
+            const d = CONFIG.domain;
+            const img = new ImageData(new Uint8ClampedArray(w*w*4), w, w);
+            
+            for(let r=0; r<w; r++) {
+                const v = ((w-1-r)/(w-1))*2 - 1; 
+                const coord2 = v*d; 
+                for(let c=0; c<w; c++) {
+                    const u = (c/(w-1))*2 - 1; 
+                    const coord1 = u*d;
+
+                    let val = 0;
+                    
+                    if (state.mode === 'SURF') {
+                        // Top view (Height Map)
+                        val = func(coord1, coord2, 0, state.a, state.b, state.c);
+                    } else {
+                        if(axis === 'z') val = func(coord1, coord2, state.sz, state.a, state.b, state.c); // XY
+                        if(axis === 'y') val = func(coord1, state.sy, coord2, state.a, state.b, state.c); // XZ
+                        if(axis === 'x') val = func(state.sx, coord1, coord2, state.a, state.b, state.c); // YZ
+                    }
+                    
+                    // Adjusted scale for visualization
+                    const t = Math.max(0, Math.min(1, (val+d)/(d*2.5))); 
+                    let idx = (r*w + c)*4;
+                    let rd=0, gr=0, bl=0;
+                    // Standard Heatmap
+                    if(t<0.25) { let f=t/0.25; rd=0; gr=0+255*f; bl=255; }
+                    else if(t<0.5) { let f=(t-0.25)/0.25; rd=0; gr=255; bl=255-255*f; }
+                    else if(t<0.75) { let f=(t-0.5)/0.25; rd=255*f; gr=255; bl=0; }
+                    else { let f=(t-0.75)/0.25; rd=255; gr=255-150*f; bl=0; }
+                    img.data[idx] = rd; img.data[idx+1] = gr; img.data[idx+2] = bl; img.data[idx+3] = 255;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+
+            if(state.mode === 'SURF' && axis === 'z') {
+                const xPx = ((state.sx / d) + 1) / 2 * w;
+                const yPx = (1 - ((state.sy / d) + 1) / 2) * w; 
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(xPx, 0); ctx.lineTo(xPx, w); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, yPx); ctx.lineTo(w, yPx); ctx.stroke();
+                ctx.fillStyle = '#0066FF'; ctx.beginPath(); ctx.arc(xPx, yPx, 4, 0, Math.PI*2); ctx.fill();
+            }
+        }
+
+
+        // --- UPDATE LOOP ---
+        function update() {
+            // Get vals from Range Sliders (which are kept in sync with number inputs)
+            state.a = parseFloat(document.getElementById('inp-a').value);
+            state.b = parseFloat(document.getElementById('inp-b').value);
+            state.c = parseFloat(document.getElementById('inp-c').value);
+            state.sx = parseFloat(document.getElementById('inp-sx').value);
+            state.sy = parseFloat(document.getElementById('inp-sy').value);
+            state.sz = parseFloat(document.getElementById('inp-sz').value);
+            state.iso = parseFloat(document.getElementById('inp-iso').value);
+            state.eqRef = document.getElementById('eq-ref').value;
+            state.eqMod = document.getElementById('eq-mod').value;
+
+            // Sync Number Inputs
+            document.getElementById('num-a').value = state.a.toFixed(2);
+            document.getElementById('num-b').value = state.b.toFixed(2);
+            document.getElementById('num-c').value = state.c.toFixed(2);
+            
+            document.getElementById('lbl-sx').innerText = state.sx.toFixed(1);
+            document.getElementById('lbl-sy').innerText = state.sy.toFixed(1);
+            document.getElementById('lbl-sz').innerText = state.sz.toFixed(1);
+            document.getElementById('lbl-iso').innerText = state.iso.toFixed(1);
+
+            let fRef, fMod;
+            try {
+                if(state.mode==='VOL') {
+                    fRef = new Function('x','y','z', `return ${state.eqRef}`);
+                    fMod = new Function('x','y','z','a','b','c', `return ${state.eqMod}`);
+                } else {
+                    fRef = new Function('x','y', `return ${state.eqRef}`);
+                    fMod = new Function('x','y','a','b','c', `return ${state.eqMod}`);
+                }
+            } catch(e) { return; }
+
+            let sAbs=0, sSq=0, maxErr=0;
+            let n=0;
+            let vals=[], ySum=0;
+
+            if(state.mode === 'VOL') {
+                // --- 4D LOGIC ---
+                volGroup.visible = true; surfGroup.visible = false;
+                
+                mcRef.reset(); mcMod.reset();
+                const fR = mcRef.field; const fM = mcMod.field;
+                let idx = 0;
+                const r = mcRef.resolution; 
+                const d = CONFIG.domain;
+                
+                for(let k=0; k<r; k++) {
+                    const z = ((k/(r-1))*2-1)*d;
+                    for(let j=0; j<r; j++) {
+                        const y = ((j/(r-1))*2-1)*d;
+                        for(let i=0; i<r; i++) {
+                            const x = ((i/(r-1))*2-1)*d;
+                            
+                            const v1 = fRef ? fRef(x,y,z) : 0;
+                            const v2 = fMod ? fMod(x,y,z, state.a, state.b, state.c) : 0;
+                            
+                            fR[idx] = v1; 
+                            fM[idx] = v2; 
+                            idx++;
+
+                            const diff = v1-v2;
+                            sAbs += Math.abs(diff); sSq += diff*diff;
+                            if(Math.abs(diff)>maxErr) maxErr=Math.abs(diff);
+                            n++; ySum+=v1; vals.push(v1);
+                        }
+                    }
+                }
+                
+                mcRef.isolation = state.iso; 
+                mcMod.isolation = state.iso;
+                mcRef.update(); 
+                mcMod.update();
+
+                if(fMod) {
+                    drawToCanvas('cvs-xy', fMod, 'z');
+                    drawToCanvas('cvs-xz', fMod, 'y');
+                    drawToCanvas('cvs-yz', fMod, 'x');
+                }
+
+            } else {
+                // --- 3D LOGIC ---
+                volGroup.visible = false; surfGroup.visible = true;
+
+                const h = fMod ? fMod(state.sx, state.sy, state.a, state.b, state.c) : 0;
+                tracer.position.set(state.sx, h, state.sy); 
+                
+                sliceX.position.x = state.sx; sliceX.rotation.set(0, Math.PI/2, 0);
+                sliceY.position.z = state.sy; sliceY.rotation.set(0, 0, 0);
+
+                const posR = surfRef.geometry.attributes.position;
+                const posM = surfMod.geometry.attributes.position;
+                const posW = surfWire.geometry.attributes.position;
+                const cnt = posR.count;
+
+                for(let i=0; i<cnt; i++) {
+                    const x = posR.getX(i);
+                    const y = posR.getY(i); 
+
+                    const v1 = fRef ? fRef(x,y) : 0;
+                    const v2 = fMod ? fMod(x,y, state.a, state.b, state.c) : 0;
+                    
+                    posR.setZ(i, v1);
+                    posM.setZ(i, v2);
+                    posW.setZ(i, v2);
+
+                    const diff = v1-v2;
+                    sAbs += Math.abs(diff); sSq += diff*diff;
+                    if(Math.abs(diff)>maxErr) maxErr=Math.abs(diff);
+                    n++; ySum+=v1; vals.push(v1);
+                }
+                
+                posR.needsUpdate = true; posM.needsUpdate = true; posW.needsUpdate = true;
+                surfRef.geometry.computeVertexNormals(); 
+                surfMod.geometry.computeVertexNormals();
+
+                if(fMod) drawToCanvas('cvs-main', fMod, 'z');
+            }
+
+            // Metrics
+            const mae = n>0? sAbs/n : 0;
+            const mse = n>0? sSq/n : 0;
+            const rmse = Math.sqrt(mse);
+            const yMean = n>0? ySum/n : 0;
+            let varTot=0; for(let v of vals) varTot+=(v-yMean)**2;
+            const r2 = 1 - (sSq / (varTot+0.0001));
+            
+            document.getElementById('m-mae').innerText = mae.toFixed(3);
+            document.getElementById('m-rmse').innerText = rmse.toFixed(3);
+            document.getElementById('m-r2').innerText = r2.toFixed(3);
+            document.getElementById('m-max').innerText = maxErr.toFixed(3);
+        }
+
+        // --- 6. PRESETS (Expanded) ---
+        const presets = {
+            'VOL': {
+                'Sphere': ['Math.sqrt(x*x+y*y+z*z)', 'Math.sqrt((x/a)**2+(y/b)**2+(z/c)**2)', 4.0],
+                'Gyroid': ['Math.sin(x)*Math.cos(y)+Math.sin(y)*Math.cos(z)', 'Math.sin(a*x)*Math.cos(y)+Math.sin(b*y)*Math.cos(z)', 0.5],
+                'Cube': ['Math.max(Math.abs(x),Math.abs(y),Math.abs(z))', 'Math.max(Math.abs(x)/a,Math.abs(y)/b,Math.abs(z)/c)', 3.0],
+                'Torus': ['Math.sqrt((Math.sqrt(x*x+y*y)-3)**2 + z*z)', 'Math.sqrt((Math.sqrt(x*x+y*y)-a*3)**2 + z*z/c)', 1.0],
+                'Metaball': ['1/Math.sqrt(x*x+y*y+z*z)', '1/Math.sqrt((x-a)*2 + y*y + z*z) + 1/Math.sqrt((x+a)*2 + y*y + z*z)', 0.8],
+                'Hyperboloid': ['x*x + y*y - z*z', 'x*x/a + y*y/b - z*z/c', 1.0]
+            },
+            'SURF': {
+                'Ripple': ['Math.sin(Math.sqrt(x*x+y*y)*2)', 'Math.sin(Math.sqrt(x*x*a+y*y*b)*2)*c', 0.0],
+                'Bowl': ['(x*x + y*y)/6', '(a*x*x + b*y*y)/6 + c/5', 0.0],
+                'Saddle': ['(x*x - y*y)/4', '(a*x*x - b*y*y)/4', 0.0],
+                'Peaks': ['Math.abs(x) + Math.abs(y)', 'Math.abs(x*a) + Math.abs(y*b)', 0.0],
+                'M-Hats': ['Math.sin(x)*Math.sin(y)', 'Math.sin(x*a)*Math.sin(y*b)*c', 0.0],
+                'Canyon': ['-1 / (x*x + 0.1)', '-1 / (a*x*x + c)', 0.0]
+            }
+        };
+
+        // --- 5. Helper Logic for Drag/Click Math ---
+        window.currInp = document.getElementById('eq-ref');
+        window.ins = (val) => {
+            if(window.currInp) {
+                const start = window.currInp.selectionStart;
+                const end = window.currInp.selectionEnd;
+                const txt = window.currInp.value;
+                window.currInp.value = txt.substring(0, start) + val + txt.substring(end);
+                window.currInp.focus();
+                update();
+            }
+        };
+
+        window.switchMode = (m) => {
+            state.mode = m;
+            document.getElementById('btn-vol').className = m==='VOL' ? 'toggle-btn active' : 'toggle-btn';
+            document.getElementById('btn-surf').className = m==='SURF' ? 'toggle-btn active' : 'toggle-btn';
+            document.getElementById('mode-badge').innerText = m==='VOL' ? 'VOLUMETRIC' : 'SURFACE';
+            
+            document.getElementById('view-surf').style.display = m==='SURF' ? 'block' : 'none';
+            document.getElementById('view-vol').style.display = m==='VOL' ? 'block' : 'none';
+
+            const zCol = document.getElementById('col-z');
+            const isoCol = document.getElementById('col-iso');
+            
+            if(m === 'SURF') {
+                zCol.style.opacity = '0.3'; zCol.style.pointerEvents = 'none';
+                isoCol.style.opacity = '0.3'; isoCol.style.pointerEvents = 'none';
+                loadPreset('Ripple');
+            } else {
+                zCol.style.opacity = '1'; zCol.style.pointerEvents = 'auto';
+                isoCol.style.opacity = '1'; isoCol.style.pointerEvents = 'auto';
+                loadPreset('Sphere');
+            }
+            renderPresets();
+        };
+
+        function renderPresets() {
+            const c = document.getElementById('preset-container'); c.innerHTML = '';
+            Object.keys(presets[state.mode]).forEach(k => {
+                const b = document.createElement('button'); b.className = 'btn'; b.innerText = k;
+                b.onclick = () => loadPreset(k);
+                c.appendChild(b);
+            });
+        }
+
+        window.loadPreset = (k) => {
+            const set = presets[state.mode][k];
+            if(set) {
+                document.getElementById('eq-ref').value = set[0];
+                document.getElementById('eq-mod').value = set[1];
+                state.iso = set[2];
+                document.getElementById('inp-iso').value = set[2];
+                update();
+            }
+        };
+
+        // Event Listeners for new number inputs
+        function syncInputs(numId, rngId) {
+            const num = document.getElementById(numId);
+            const rng = document.getElementById(rngId);
+            num.addEventListener('input', () => { rng.value = num.value; update(); });
+            rng.addEventListener('input', () => { num.value = rng.value; update(); });
+        }
+        syncInputs('num-a', 'inp-a');
+        syncInputs('num-b', 'inp-b');
+        syncInputs('num-c', 'inp-c');
+
+        document.querySelectorAll('input[type=range]').forEach(el => el.addEventListener('input', update));
+        document.querySelectorAll('input[type=text]').forEach(el => el.addEventListener('input', update));
+        
+        renderPresets();
+        switchMode('SURF');
+        setTimeout(update, 100);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth/window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
